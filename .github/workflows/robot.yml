@@ -1,0 +1,85 @@
+name: Robot
+
+# Un passage toutes les 20 minutes environ. Chaque passage programme le suivant :
+# l'attente se fait dans l'environnement « minuterie », sans occuper de machine.
+# Pour arrêter le robot : Actions > Robot > « ... » > Disable workflow.
+on:
+  workflow_dispatch:
+    inputs:
+      echecs:
+        description: "Réservé au robot, laisse vide"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+  actions: write
+  issues: write
+
+concurrency:
+  group: robot
+  cancel-in-progress: false
+
+jobs:
+  prevoir:
+    runs-on: ubuntu-latest
+    timeout-minutes: 110
+    outputs:
+      echecs: ${{ steps.prevoir.outputs.echecs || steps.veille.outputs.echecs }}
+      fin: ${{ steps.fin.outputs.heure }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Chercher les questions ouvertes
+        id: veille
+        env:
+          METACULUS_TOKEN: ${{ secrets.METACULUS_TOKEN }}
+          ECHECS: ${{ inputs.echecs }}
+        run: python3 -m robot veille
+
+      - name: Installer Claude Code
+        if: steps.veille.outputs.a_faire != '0'
+        run: npm install --global --no-fund --no-audit --loglevel=error @anthropic-ai/claude-code@2.1.358
+
+      - name: Enquêter et prévoir
+        id: prevoir
+        if: steps.veille.outputs.a_faire != '0'
+        env:
+          METACULUS_TOKEN: ${{ secrets.METACULUS_TOKEN }}
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          ECHECS: ${{ inputs.echecs }}
+        run: python3 -m robot prevoir
+
+      - name: Prévenir le propriétaire si besoin
+        if: ${{ !cancelled() }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PASSAGE_REUSSI: ${{ steps.prevoir.outcome == 'success' && 'oui' || 'non' }}
+        run: bash outils/prevenir.sh
+
+      - name: Noter l'heure de fin
+        id: fin
+        if: ${{ !cancelled() }}
+        run: echo "heure=$(date +%s)" >> "$GITHUB_OUTPUT"
+
+  relancer:
+    needs: prevoir
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    environment: minuterie
+    timeout-minutes: 5
+    steps:
+      - name: Programmer le passage suivant
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FIN: ${{ needs.prevoir.outputs.fin }}
+          ECHECS: ${{ needs.prevoir.outputs.echecs }}
+        run: |
+          # Sans la minuterie, on ne relance pas (sinon le robot tournerait en boucle) : le gardien prend le relais.
+          if [ -z "$FIN" ] || [ $(( $(date +%s) - FIN )) -lt 600 ]; then
+            echo "Minuterie absente : le gardien relancera le robot."
+            exit 0
+          fi
+          gh workflow run robot.yml --repo "$GITHUB_REPOSITORY" --ref "$GITHUB_REF_NAME" --raw-field echecs="$ECHECS" || echo "Robot arrêté à la main : pas de relance."
