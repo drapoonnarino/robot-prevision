@@ -1,7 +1,7 @@
 {
   "tournois": [
     { "id": "spring-futureeval-2027", "nom": "Saison printemps 2027", "mode": "complet", "max_par_jour": 25 },
-    { "id": "minibench", "nom": "MiniBench", "mode": "leger", "max_par_jour": 12 },
+    { "id": "minibench", "nom": "MiniBench", "mode": "leger", "max_par_jour": 30 },
     { "id": "market-pulse-*", "nom": "Market Pulse", "mode": "marche", "angle": "marche", "etapes_heures": [240, 30], "max_par_jour": 20 }
   ],
 
