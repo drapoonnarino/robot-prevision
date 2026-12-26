@@ -1,0 +1,54 @@
+{
+  "tournois": [
+    { "id": "spring-futureeval-2027", "nom": "Saison printemps 2027", "mode": "complet", "max_par_jour": 25 },
+    { "id": "minibench", "nom": "MiniBench", "mode": "leger", "max_par_jour": 12 },
+    { "id": "market-pulse-*", "nom": "Market Pulse", "mode": "marche", "angle": "marche", "etapes_heures": [240, 30], "max_par_jour": 20 }
+  ],
+
+  "modes": {
+    "complet": {
+      "agents": [
+        { "angle": "enquete", "modele": "opus", "effort": "high" },
+        { "angle": "contre-enquete", "modele": "sonnet", "effort": "high" }
+      ],
+      "recherches": 16,
+      "minutes_max": 20
+    },
+    "marche": {
+      "agents": [
+        { "angle": "marche", "modele": "opus", "effort": "medium" }
+      ],
+      "recherches": 10,
+      "minutes_max": 14
+    },
+    "leger": {
+      "agents": [
+        { "angle": "enquete", "modele": "sonnet", "effort": "medium" }
+      ],
+      "recherches": 10,
+      "minutes_max": 12
+    },
+    "express": {
+      "agents": [
+        { "angle": "enquete", "modele": "sonnet", "effort": "low" }
+      ],
+      "recherches": 4,
+      "minutes_max": 6
+    }
+  },
+  "modele_de_secours": "sonnet",
+
+  "forfait": {
+    "economie_5h": 0.60,
+    "pause_5h": 0.85,
+    "economie_semaine": 0.80,
+    "pause_semaine": 0.92,
+    "avance_max_sur_la_semaine": 0.15,
+    "pause_si_credits_actives": 0.70
+  },
+
+  "heures_creuses_utc": [5, 12],
+  "questions_en_parallele": 2,
+  "minutes_max_par_passage": 60,
+  "marge_avant_fermeture_minutes": 4
+}
