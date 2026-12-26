@@ -1,0 +1,26 @@
+name: Gardien
+
+# Vérifie que le robot tourne et le relance s'il s'est arrêté tout seul.
+on:
+  schedule:
+    - cron: "8,38 * * * *"
+  workflow_dispatch:
+
+permissions:
+  actions: write
+
+jobs:
+  verifier:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Relancer le robot s'il ne tourne plus
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          actifs=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow robot.yml --limit 20 --json status --jq '[.[] | select(.status != "completed")] | length')
+          if [ "${actifs:-0}" = "0" ]; then
+            gh workflow run robot.yml --repo "$GITHUB_REPOSITORY" --ref "$GITHUB_REF_NAME" && echo "Robot relancé." || echo "Robot arrêté à la main : rien à faire."
+          else
+            echo "Le robot tourne."
+          fi
